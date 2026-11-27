@@ -225,7 +225,7 @@ button,[data-act]{touch-action:manipulation;-webkit-tap-highlight-color:transpar
 </style></head>
 <body><div class="q-app" id="app"></div><div class="q-dov" id="dov" data-act="menu"></div><aside class="q-drw" id="drw"></aside><div class="q-toast" id="toast" style="display:none" role="status"></div>
 <script>
-const KEY='quest.v2';
+const KEY='quest.v3';try{localStorage.removeItem('quest.v2');}catch(e){}
 const BOSSN=['شبح بكرة','غول السوشيال','وحش التأجيل','تنين النوم','عفريت الكسل','سلحفاة المماطلة','غول الأحد'];
 const STORY=['الشبح سرق وقتك وقال هنبدأ بكرة. هات وقتك منه!','الغول بيشدّك للسكرولينج. اقطع عليه الطريق بمهمة.','الوحش مأجّل كل حاجة للأسبوع الجاي. وقّفه دلوقتي.','التنين نيّمك ساعة زيادة. صحّي همتك واضربه.','العفريت بيهمس: بعدين. ردّ عليه بمهمة واحدة.','السلحفاة بطيئة، وأنت أسرع منها. خلّصها.','الغول عايز يخرّب أسبوعك. ابدأ قوي وهزمه.'];
 const ITEMS=['🎩','🕶️','🧣','👑','🎧','🦋','🌈','⭐','🔮','🛡️','🏅','🍀'];
@@ -314,20 +314,20 @@ function chest(force){if(!force&&Math.random()>0.25)return false;const c=5+Math.
 function hit(d){bossEnsure();const b=S.boss;if(b.won)return;b.hp=Math.max(0,b.hp-d);hitFlag=true;
  if(b.hp===0){b.won=true;S.bossWins++;S.coins+=30;tone(SND.level);burst(window.innerWidth/2,window.innerHeight/3,70);chest(true);if(popup)popup.t='هزمت '+BOSSN[new Date().getDay()]+'! ⚔️';if(popup)popup.x='+٣٠ عملة مكافأة. '+popup.x;}}
 function toggle(id){
- const t=ago(0),task=S.tasks.find(x=>x.id===id);if(!task)return;if(task.doneOn===t){toast('المهمة دي خلصت ومينفعش تتراجع ✅');return;}const was=false;task.doneOn=t;(S.doneTitles=S.doneTitles||{});S.doneTitles={[t]:(S.doneTitles[t]||[]).concat(task.title.trim().toLowerCase())};
+ const t=ago(0),task=S.tasks.find(x=>x.id===id);if(!task)return;if(task.doneOn===t){toast('المهمة دي خلصت ومينفعش تتراجع ✅');return;}const was=false;const CAP=10,eff=(hist(t).rew||0)<CAP,P=eff?task.pts:0;task.doneOn=t;(S.doneTitles=S.doneTitles||{});S.doneTitles={[t]:(S.doneTitles[t]||[]).concat(task.title.trim().toLowerCase())};
  const lvlBefore=lvlOf(S.xp);const cnt=S.tasks.filter(x=>x.doneOn===t).length;const h=Object.assign({},hist(t));
- if(!was){S.total++;h.done++;h.pts+=task.pts;hit(task.pts);
+ if(!was){S.total++;h.done++;h.pts+=P;h.rew=(h.rew||0)+(eff?1:0);if(P)hit(P);
   if(S.lastActive!==t){S.prev={streak:S.streak,lastActive:S.lastActive};
    if(S.lastActive===ago(1))S.streak++;
    else if(S.lastActive===ago(2)&&S.freezes>0){S.streak++;S.freezes--;toast('استخدمت درع السلسلة 🛡️');}
    else S.streak=1;
    S.lastActive=t;S.best=Math.max(S.best,S.streak);}
-  const b=lvlOf(S.xp);gain(task.pts);if(lvlOf(S.xp)===b)toast('ضفت '+ar(task.pts)+' نقطة 💪');
+  const b=lvlOf(S.xp);if(P)gain(P);if(!eff)toast('خلصت المهمة. وصلت الحد اليومي ('+ar(CAP)+' مهام بنقاط) فمفيش نقاط زيادة النهارده');else if(lvlOf(S.xp)===b)toast('ضفت '+ar(P)+' نقطة 💪');
  }else{S.total=Math.max(0,S.total-1);h.done=Math.max(0,h.done-1);h.pts=Math.max(0,h.pts-task.pts);
   bossEnsure();if(!S.boss.won)S.boss.hp=Math.min(S.boss.max,S.boss.hp+task.pts);S.xp=Math.max(0,S.xp-task.pts);S.coins=Math.max(0,S.coins-task.pts);
   if(cnt===0&&S.lastActive===t&&S.prev){S.streak=S.prev.streak;S.lastActive=S.prev.lastActive;S.prev=null;}}
  S.history[t]=h;
- if(!was){say=CHEERS[Math.floor(Math.random()*CHEERS.length)];jump=true;if(cnt+1===S.goal&&!popup){popup={e:'🎯',t:'خلّصت هدف النهارده!',x:'أنت وحش. خد استراحة تستاهلها أو كمّل على مهمة زيادة.'};tone(SND.pop);burst(window.innerWidth/2,window.innerHeight/3,50);}if(lvlOf(S.xp)===lvlBefore)tone(SND.done);if(!popup)chest(false);burst(lastPos[0],lastPos[1],22);floatTxt(lastPos[0],lastPos[1],'+'+ar(task.pts));popId=id;}
+ if(!was){say=CHEERS[Math.floor(Math.random()*CHEERS.length)];jump=true;if(cnt+1===S.goal&&!popup){popup={e:'🎯',t:'خلّصت هدف النهارده!',x:'أنت وحش. خد استراحة تستاهلها أو كمّل على مهمة زيادة.'};tone(SND.pop);burst(window.innerWidth/2,window.innerHeight/3,50);}if(lvlOf(S.xp)===lvlBefore)tone(SND.done);if(!popup)chest(false);burst(lastPos[0],lastPos[1],22);if(P)floatTxt(lastPos[0],lastPos[1],'+'+ar(P));popId=id;}
 }
 function releaseLock(){try{if(wl){wl.release();wl=null;}}catch(e){}try{if(document.fullscreenElement)document.exitFullscreen();}catch(e){}}
 function startFocus(mode){
