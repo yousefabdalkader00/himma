@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
+<meta name="theme-color" content="#ffffff">
+<title>ورشة الكود</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:#fff;color:#2b1a0e;font-family:system-ui,"Segoe UI",Tahoma,Arial,sans-serif;overflow:hidden}
+button{font:inherit;touch-action:manipulation}
+#app{display:flex;flex-direction:column;height:100%;max-width:1200px;margin:0 auto}
+header{display:flex;align-items:center;gap:6px;padding:8px 10px;border-bottom:1px solid #f1e4d6;background:#fff}
+header h1{font-size:17px;margin:0;flex:1;color:#e8590c;white-space:nowrap}
+.sv{font-size:12px;color:#17a05d;min-width:50px;text-align:center}
+.ib{border:1.5px solid #f1d9c3;background:#fff7ef;color:#c2410c;border-radius:12px;height:38px;min-width:38px;padding:0 9px;font-weight:700;font-size:14px}
+.ib:active{background:#ffe8d2}
+.run{background:#17a05d;border-color:#17a05d;color:#fff;display:none}
+.stop{background:#e5484d;border-color:#e5484d;color:#fff;display:none;height:34px;min-width:0;margin:6px 10px}
+.tabs{display:flex;gap:6px;padding:8px 10px;background:#fffaf5;border-bottom:1px solid #f1e4d6}
+.tabs button{flex:1;border:1.5px solid #f1d9c3;background:#fff;border-radius:12px;height:38px;font-weight:700;color:#8a5a35;font-size:15px}
+.tabs button.on{background:#ff7a1a;border-color:#ff7a1a;color:#fff}
+main{flex:1;min-height:0;display:flex;flex-direction:column}
+.pane{min-height:0;display:flex;flex-direction:column;flex:1}
+main.v-code #pv,main.v-prev #ed{display:none}
+#ed{border-bottom:3px solid #ffd9b8}
+.ftw{display:flex;align-items:center;background:#fffaf5;border-bottom:1px solid #f1e4d6}
+#ftabs{flex:1;display:flex;gap:4px;overflow-x:auto;padding:6px 8px;direction:ltr;scrollbar-width:none}
+#ftabs::-webkit-scrollbar{display:none}
+.ft{flex:none;border:1.5px solid #f1d9c3;background:#fff;color:#8a5a35;border-radius:10px;height:34px;padding:0 12px;font:600 14px ui-monospace,Menlo,Consolas,monospace}
+.ft.on{background:#fff0e0;border-color:#ff7a1a;color:#c2410c}
+.ft.plus{font-size:18px;padding:0 12px;color:#17a05d;border-color:#bfe8d1;background:#f2fbf6}
+#lang{flex:none;font-size:12px;font-weight:700;color:#fff;background:#8a6a50;border-radius:99px;padding:3px 10px;margin:0 8px}
+#cm{flex:1;min-height:0;overflow:hidden;direction:ltr}
+#cm .cm-editor{height:100%}
+.bar{display:flex;gap:6px;overflow-x:auto;padding:7px 8px calc(7px + env(safe-area-inset-bottom));background:#fff7ef;border-top:1px solid #f1d9c3;direction:ltr;scrollbar-width:none}
+.bar::-webkit-scrollbar{display:none}
+.sbar{padding-bottom:5px;border-top:1px solid #f1d9c3;background:#fffaf5}
+.k{flex:none;min-width:44px;height:44px;border:1.5px solid #f1d9c3;background:#fff;border-radius:12px;font:700 20px ui-monospace,Menlo,Consolas,monospace;color:#c2410c;padding:0 10px;box-shadow:0 2px 0 #f1d9c3;user-select:none;-webkit-user-select:none}
+.k:active{transform:translateY(2px);box-shadow:none;background:#ffe8d2}
+.k.w{font:700 14px system-ui,Arial;color:#fff;background:#ff7a1a;border-color:#ff7a1a;box-shadow:0 2px 0 #d9600a}
+.k.s{min-width:0;height:38px;font-size:13px;background:#fff;color:#c2410c;border-color:#f1d9c3;box-shadow:0 2px 0 #f1d9c3}
+.k.t{background:#8a6a50;border-color:#8a6a50;box-shadow:0 2px 0 #5d4630}
+.kb .tabs{display:none}.kb header h1{display:none}
+#pv{background:#fff}
+.ph{padding:5px 12px;font-size:12px;color:#9a7a60;background:#fffaf5;border-bottom:1px solid #f1e4d6;display:none}
+main.v-split .ph{display:block}
+#webBox{flex:1;min-height:0;display:flex;flex-direction:column}
+#frame{flex:1;width:100%;border:0;background:#fff;min-height:0}
+#conBox{display:none;border-top:2px solid #f1d9c3;background:#fffaf5;max-height:34%;direction:ltr}
+.conh{display:flex;justify-content:space-between;align-items:center;padding:3px 10px;font:700 12px system-ui;color:#8a6a50}
+.conh button{border:0;background:none;color:#c2410c;font-weight:700}
+#con{overflow:auto;max-height:110px;padding:0 10px 6px;font:13px/1.5 ui-monospace,Menlo,monospace}
+.cl{white-space:pre-wrap;word-break:break-word;border-bottom:1px dashed #f1e4d6;padding:2px 0}
+.cl.error{color:#b42318}.cl.warn{color:#b45309}
+#txtBox{flex:1;min-height:0;display:none;flex-direction:column}
+#stdinBox{display:none;padding:8px 10px;background:#fffaf5;border-bottom:1px solid #f1e4d6}
+#stdinBox label{display:block;font-size:12px;color:#8a6a50;margin-bottom:4px}
+#stdin{width:100%;height:56px;border:1.5px solid #f1d9c3;border-radius:10px;padding:6px 8px;font:14px ui-monospace,Menlo,monospace;direction:ltr;text-align:left;resize:none;background:#fff}
+#txt{flex:1;min-height:0;overflow:auto;padding:10px 12px;font:14px/1.6 ui-monospace,Menlo,monospace;direction:ltr;text-align:left}
+.ol{white-space:pre-wrap;word-break:break-word}
+.ol.dim{color:#9a7a60;font-family:system-ui;direction:rtl;text-align:right}
+.ol.error{color:#b42318}.ol.warn{color:#b45309}
+.tw{overflow:auto;margin:6px 0}
+table{border-collapse:collapse;font:13px ui-monospace,Menlo,monospace}
+th,td{border:1px solid #f1d9c3;padding:5px 9px;text-align:left}
+th{background:#fff3e6;color:#c2410c}
+.md{direction:rtl;text-align:right;font-family:system-ui,Tahoma,Arial;line-height:1.8}
+.md pre,.md code{direction:ltr;text-align:left;background:#fff3e6;border-radius:6px;padding:2px 5px}
+.md pre{padding:10px;overflow:auto}
+.modal{position:fixed;inset:0;background:rgba(40,15,0,.45);display:none;align-items:flex-end;justify-content:center;z-index:50}
+.modal.open{display:flex}
+.sheet{background:#fff;width:100%;max-width:560px;max-height:84%;overflow:auto;border-radius:22px 22px 0 0;padding:16px;animation:up .2s ease}
+@keyframes up{from{transform:translateY(30px);opacity:0}to{transform:none;opacity:1}}
+.sheet h2{margin:0 0 4px;font-size:19px;color:#e8590c}
+.sheet p{margin:4px 0 12px;color:#7b5b43;font-size:14px;line-height:1.7}
+.les{display:block;width:100%;text-align:right;border:1.5px solid #f1d9c3;background:#fffaf5;border-radius:16px;padding:12px;margin-bottom:8px}
+.les b{display:block;color:#2b1a0e;font-size:16px}
+.les small{color:#8a6a50;font-size:13px;line-height:1.6}
+.row{display:flex;gap:8px;margin-top:6px}
+.btn{flex:1;border:0;border-radius:14px;height:46px;font-weight:800;font-size:16px;background:#ff7a1a;color:#fff;box-shadow:0 3px 0 #d9600a}
+.btn.g{background:#fff;color:#c2410c;border:1.5px solid #f1d9c3;box-shadow:none}
+.btn.r{background:#e5484d;box-shadow:0 3px 0 #b3282d}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 10px;direction:ltr}
+.chip{border:1.5px solid #f1d9c3;background:#fffaf5;color:#8a5a35;border-radius:99px;padding:6px 12px;font-weight:700;font-size:14px}
+.chip.on{background:#ff7a1a;border-color:#ff7a1a;color:#fff}
+.inp{width:100%;height:46px;border:1.5px solid #f1d9c3;border-radius:12px;padding:0 12px;font:16px ui-monospace,Menlo,monospace;direction:ltr;text-align:left;margin-bottom:10px}
+#langTable{font-size:14px;line-height:1.8;color:#5a3d28;margin-bottom:8px}
+#langTable ul{margin:4px 0 8px;padding-right:20px}
+.toast{pointer-events:none;position:fixed;left:50%;top:70px;transform:translateX(-50%);background:#2b1a0e;color:#fff;padding:9px 16px;border-radius:99px;font-size:14px;display:none;z-index:60;max-width:90%;text-align:center}
+@media(min-width:800px){main{flex-direction:row}#ed{border-bottom:0;border-left:3px solid #ffd9b8}main.v-split{flex-direction:row}}
+.cm-tooltip-autocomplete{direction:ltr}
+</style>
+</head>
+<body>
+<div id="app">
+ <header>
+  <h1>🧑‍💻 ورشة الكود</h1>
+  <span class="sv" id="sv">محفوظ ✓</span>
+  <button class="ib run" id="runBtn">▶ شغّل</button>
+  <button class="ib" id="fsm" aria-label="تصغير الخط">أ−</button>
+  <button class="ib" id="fsp" aria-label="تكبير الخط">أ+</button>
+  <button class="ib" id="menu" aria-label="القائمة">☰</button>
+ </header>
+ <div class="tabs" id="tabs">
+  <button data-v="code" class="on">✍️ الكود</button>
+  <button data-v="split">↕️ الاتنين</button>
+  <button data-v="prev">👁️ النتيجة</button>
+ </div>
+ <main class="v-code" id="main">
+  <section class="pane" id="ed">
+   <div class="ph">الكود</div>
+   <div class="ftw"><div id="ftabs"></div><span id="lang"></span></div>
+   <div id="cm"></div>
+   <div class="bar sbar" id="sbar"></div>
+   <div class="bar" id="bar"></div>
+  </section>
+  <section class="pane" id="pv">
+   <div class="ph">النتيجة</div>
+   <div id="out" style="display:flex;flex-direction:column;flex:1;min-height:0">
+    <button class="ib stop" id="stopBtn">⏹ إيقاف</button>
+    <div id="webBox">
+     <iframe id="frame" sandbox="allow-scripts allow-modals allow-forms" title="النتيجة"></iframe>
+     <div id="conBox"><div class="conh"><span>Console</span><button id="conClr">مسح</button></div><div id="con"></div></div>
+    </div>
+    <div id="txtBox">
+     <div id="stdinBox"><label for="stdin">مدخلات البرنامج (كل سطر لـ input() واحدة)</label><textarea id="stdin" spellcheck="false" placeholder="اكتب هنا القيم اللي input() هتطلبها، سطر لكل واحدة"></textarea></div>
+     <div id="txt"></div>
+    </div>
+   </div>
+  </section>
+ </main>
+</div>
+
+<div class="modal" id="mm"><div class="sheet">
+ <h2>القائمة</h2>
+ <p>كودك بيتحفظ لوحده كل ما تكتب، على الموبايل ده بس.</p>
+ <button class="les" id="mProj"><b>📁 مشاريع ودروس</b><small>ويب، Python، TypeScript، SQL، JavaScript، Markdown ودروس HTML/CSS/JS</small></button>
+ <button class="les" id="mAuto"><b id="autoT"></b><small>اقتراحات بتظهر وانت بتكتب</small></button>
+ <button class="les" id="mWrap"><b id="wrapT"></b><small>السطر الطويل ينزل سطر جديد بدل ما يتقص</small></button>
+ <button class="les" id="mCopy"><b>📋 انسخ الملف الحالي</b><small>انسخ كود الملف المفتوح</small></button>
+ <button class="les" id="mReset"><b>🔄 رجّع المشروع الأساسي</b><small>يمسح الملفات ويبدأ بصفحة ويب جاهزة</small></button>
+ <div class="les" style="cursor:default"><b>🌍 اللغات المدعومة</b><div id="langTable"></div></div>
+ <div class="row"><button class="btn g" data-close>إغلاق</button></div>
+</div></div>
+
+<div class="modal" id="ml"><div class="sheet">
+ <h2>📁 مشاريع ودروس</h2>
+ <p>اختار واحد، هيتفتح مكان مشروعك الحالي. بنحتفظ بنسخة من مشروعك وتقدر ترجّعها.</p>
+ <div id="tpl"></div>
+ <button class="les" id="undo" style="display:none"><b>↩️ رجّع مشروعي اللي قبل كده</b></button>
+ <div class="row"><button class="btn g" data-close>إغلاق</button></div>
+</div></div>
+
+<div class="modal" id="mn"><div class="sheet">
+ <h2>ملف جديد</h2>
+ <p>اختار اللغة أو اكتب الاسم بالامتداد (مثلاً app.py).</p>
+ <div class="chips" id="nfLangs"></div>
+ <input class="inp" id="nfName" placeholder="main.py" autocapitalize="off" autocomplete="off" spellcheck="false">
+ <div class="row"><button class="btn g" data-close>إلغاء</button><button class="btn" id="nfOk">إنشاء</button></div>
+</div></div>
+
+<div class="modal" id="mf"><div class="sheet">
+ <h2 id="fmName" style="direction:ltr;text-align:right"></h2>
+ <button class="les" id="fmRen"><b>✏️ غيّر الاسم</b></button>
+ <button class="les" id="fmDel"><b>🗑️ امسح الملف</b></button>
+ <div class="row"><button class="btn g" data-close>إغلاق</button></div>
+</div></div>
+
+<div class="modal" id="mc"><div class="sheet">
+ <h2 id="cT"></h2><p id="cP"></p>
+ <div class="row"><button class="btn g" data-close>لا</button><button class="btn" id="cOk">أيوه</button></div>
+</div></div>
+<div class="toast" id="toast"></div>
+<script>
+(async function(){try{var t='';for(var i=0;i<9;i++){var r=await fetch('p'+i+'.txt?v=1');if(!r.ok)throw new Error('p'+i);t+=await r.text();}
+var s=document.createElement('script');s.text=t;document.body.appendChild(s);}catch(e){document.body.insertAdjacentHTML('afterbegin','<p style="padding:20px;font-family:sans-serif">تعذّر التحميل، جرّب تحدّث الصفحة</p>');}})();
+</script>
+</body>
+</html>
