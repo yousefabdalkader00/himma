@@ -257,7 +257,7 @@ const limT=l=>!l?'بدون حد':l.per==='day'?(l.n===1?'مرة في اليوم'
 const limCap=l=>!l?999:l.n*(l.per==='day'?7:1);
 const minT=m=>m===0?'بدون مدة (مش وقت)':m>=60?(m%60===0?(m===60?'ساعة':m===120?'ساعتين':ar(m/60)+' ساعات'):ar(m)+' د'):ar(m)+' دقيقة';
 const minPrice=m=>m===0?10:Math.ceil(m/15)*RATE;
-const isDark=()=>S.dark===null||S.dark===undefined?(window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches):S.dark;
+const isDark=()=>S.dark===true;
 function applyTheme(){const d=isDark();document.documentElement.dataset.theme=d?'dark':'light';const m=document.querySelector('meta[name=theme-color]');if(m)m.content=d?'#17110d':'#ffffff';}
 function buysIn(id){const t=ago(0),w=Array.from({length:7},(_,i)=>ago(i));return {day:S.buys.filter(b=>b.id===id&&b.day===t).length,week:S.buys.filter(b=>b.id===id&&w.includes(b.day)).length};}
 function limState(r){const c=buysIn(r.id);if(!r.lim)return {full:false,used:c.week,txt:'اتشرى '+ar(c.week)+' مرة الأسبوع ده'};const u=r.lim.per==='day'?c.day:c.week;return {full:u>=r.lim.n,used:u,txt:'اتشرى '+ar(u)+'/'+ar(r.lim.n)+(r.lim.per==='day'?' النهارده':' الأسبوع ده')};}
@@ -293,7 +293,7 @@ const titleOf=l=>TITLES[Math.min(l-1,TITLES.length-1)];
 const DAYN=['الأحد','الاتنين','التلات','الأربع','الخميس','الجمعة','السبت'];
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const mmss=s=>ar(Math.floor(s/60))+':'+(s%60<10?ar(0):'')+ar(s%60);
-const CH={d1:15,d2:15,d3:20,w1:50,w2:60,w3:40};
+const CH={d1:5,d2:5,d3:8,w1:15,w2:20,w3:12};
 const ICONS={"today": "<path d=\"M3 11l9-8 9 8\"/><path d=\"M5 10v10h14V10\"/>", "prog": "<path d=\"M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z\"/>", "chal": "<circle cx=\"12\" cy=\"12\" r=\"9\"/><circle cx=\"12\" cy=\"12\" r=\"5\"/><circle cx=\"12\" cy=\"12\" r=\"1\"/>", "stats": "<path d=\"M5 20V10M12 20V4M19 20v-7\"/>", "me": "<circle cx=\"12\" cy=\"8\" r=\"4\"/><path d=\"M4 21c1-4 4-6 8-6s7 2 8 6\"/>"};
 const hist=d=>S.history[d]||{done:0,pts:0,focus:0,sessions:0};
 let drawer=false, obStep=1, hitFlag=false, popup=null, chooser=null, say=null, jump=false, lockConfirm=false, lastTouch=Date.now(), wl=null, popId=null, tab='today', nameDraft=null, pts=10, rc=30, toastT=null, confirmReset=false, draft='', rdraft='';
@@ -351,7 +351,7 @@ function view(){
  const GOAL=S.goal,done=S.tasks.filter(x=>x.doneOn===t).length,lvl=lvlOf(S.xp),inl=S.xp-(lvl-1)*LEVEL_XP;
  const last7=Array.from({length:7},(_,i)=>ago(6-i)),wkDays=last7.filter(d=>hist(d).done>0).length,maxBar=Math.max(1,...last7.map(d=>hist(d).done));
  const t0=t,wk0=last7[0],wkDone=last7.reduce((a,d)=>a+hist(d).done,0),wkSess=last7.reduce((a,d)=>a+hist(d).sessions,0),big=S.tasks.some(x=>x.doneOn===t&&x.pts>=30);
- const chals=[{k:'d1:'+t,t:'خلّص ٣ مهام النهارده',r:15,c:done,m:3,w:0},{k:'d2:'+t,t:'جلسة تركيز واحدة',r:15,c:hist(t).sessions,m:1,w:0},{k:'d3:'+t,t:'خلّص مهمة كبيرة (٣٠ نقطة)',r:20,c:big?1:0,m:1,w:0},{k:'w1:'+wk0,t:'اشتغل ٥ أيام من آخر ٧',r:50,c:wkDays,m:5,w:1},{k:'w2:'+wk0,t:'خلّص ٢٠ مهمة في الأسبوع',r:60,c:wkDone,m:20,w:1},{k:'w3:'+wk0,t:'٥ جلسات تركيز في الأسبوع',r:40,c:wkSess,m:5,w:1}];
+ const chals=[{k:'d1:'+t,t:'خلّص ٥ مهام النهارده',r:5,c:done,m:5,w:0},{k:'d2:'+t,t:'٢ جلسة تركيز النهارده',r:5,c:hist(t).sessions,m:2,w:0},{k:'d3:'+t,t:'خلّص مهمة كبيرة (٣٠ نقطة)',r:8,c:big?1:0,m:1,w:0},{k:'w1:'+wk0,t:'اشتغل ٦ أيام من آخر ٧',r:15,c:wkDays,m:6,w:1},{k:'w2:'+wk0,t:'خلّص ٣٠ مهمة في الأسبوع',r:20,c:wkDone,m:30,w:1},{k:'w3:'+wk0,t:'١٠ جلسات تركيز في الأسبوع',r:12,c:wkSess,m:10,w:1}];
  const chl=c=>{const ok=c.c>=c.m,cl=S.claimed.includes(c.k);return `<li class="${cl?'q-done q-got':''}"><div class="q-text"><div>${c.t}</div><div class="q-bar q-goal q-thin"><i style="width:${Math.min(100,c.c/c.m*100)}%"></i></div><small>${ar(Math.min(c.c,c.m))} / ${ar(c.m)}</small></div>${cl?'<em>تم ✓</em>':`<button type="button" class="q-btn q-small" data-act="claim" data-k="${c.k}" ${ok?'':'disabled'}>🎁 ${ar(c.r)}</button>`}</li>`;};
  bossEnsure();const BS=S.boss,wd=new Date().getDay();
  const moodK=done===0?'sleep':done<GOAL?'ok':'happy';const hr=new Date().getHours();const greet=(hr<5?'سهران؟ ':hr<12?'صباح الخير ':hr<18?'يوم سعيد ':'مساء الخير ')+(S.name?esc(S.name):'يا بطل');
