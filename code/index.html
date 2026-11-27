@@ -95,17 +95,17 @@ th{background:#fff3e6;color:#c2410c}
 <body>
 <div id="app">
  <header>
-  <h1>🧑‍💻 ورشة الكود</h1>
-  <span class="sv" id="sv">محفوظ ✓</span>
-  <button class="ib run" id="runBtn">▶ شغّل</button>
-  <button class="ib" id="fsm" aria-label="تصغير الخط">أ−</button>
+  <h1>ورشة الكود</h1>
+  <span class="sv" id="sv">محفوظ </span>
+  <button class="ib run" id="runBtn">شغّل</button>
+  <button class="ib" id="fsm" aria-label="تصغير الخط">أ-</button>
   <button class="ib" id="fsp" aria-label="تكبير الخط">أ+</button>
-  <button class="ib" id="menu" aria-label="القائمة">☰</button>
+  <button class="ib" id="menu" aria-label="القائمة"><svg width="20" height="14" viewBox="0 0 20 14" aria-hidden="true"><path d="M1 1.5h18M1 7h18M1 12.5h18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
  </header>
  <div class="tabs" id="tabs">
-  <button data-v="code" class="on">✍️ الكود</button>
-  <button data-v="split">↕️ الاتنين</button>
-  <button data-v="prev">👁️ النتيجة</button>
+  <button data-v="code" class="on">الكود</button>
+  <button data-v="split">الاتنين</button>
+  <button data-v="prev">النتيجة</button>
  </div>
  <main class="v-code" id="main">
   <section class="pane" id="ed">
@@ -118,7 +118,7 @@ th{background:#fff3e6;color:#c2410c}
   <section class="pane" id="pv">
    <div class="ph">النتيجة</div>
    <div id="out" style="display:flex;flex-direction:column;flex:1;min-height:0">
-    <button class="ib stop" id="stopBtn">⏹ إيقاف</button>
+    <button class="ib stop" id="stopBtn">إيقاف</button>
     <div id="webBox">
      <iframe id="frame" sandbox="allow-scripts allow-modals allow-forms" title="النتيجة"></iframe>
      <div id="conBox"><div class="conh"><span>Console</span><button id="conClr">مسح</button></div><div id="con"></div></div>
@@ -135,20 +135,20 @@ th{background:#fff3e6;color:#c2410c}
 <div class="modal" id="mm"><div class="sheet">
  <h2>القائمة</h2>
  <p>كودك بيتحفظ لوحده كل ما تكتب، على الموبايل ده بس.</p>
- <button class="les" id="mProj"><b>📁 مشاريع ودروس</b><small>ويب، Python، TypeScript، SQL، JavaScript، Markdown ودروس HTML/CSS/JS</small></button>
+ <button class="les" id="mProj"><b>مشاريع ودروس</b><small>ويب، Python، TypeScript، SQL، JavaScript، Markdown ودروس HTML/CSS/JS</small></button>
  <button class="les" id="mAuto"><b id="autoT"></b><small>اقتراحات بتظهر وانت بتكتب</small></button>
  <button class="les" id="mWrap"><b id="wrapT"></b><small>السطر الطويل ينزل سطر جديد بدل ما يتقص</small></button>
- <button class="les" id="mCopy"><b>📋 انسخ الملف الحالي</b><small>انسخ كود الملف المفتوح</small></button>
- <button class="les" id="mReset"><b>🔄 رجّع المشروع الأساسي</b><small>يمسح الملفات ويبدأ بصفحة ويب جاهزة</small></button>
- <div class="les" style="cursor:default"><b>🌍 اللغات المدعومة</b><div id="langTable"></div></div>
+ <button class="les" id="mCopy"><b>انسخ الملف الحالي</b><small>انسخ كود الملف المفتوح</small></button>
+ <button class="les" id="mReset"><b>رجّع المشروع الأساسي</b><small>يمسح الملفات ويبدأ بصفحة ويب جاهزة</small></button>
+ <div class="les" style="cursor:default"><b>اللغات المدعومة</b><div id="langTable"></div></div>
  <div class="row"><button class="btn g" data-close>إغلاق</button></div>
 </div></div>
 
 <div class="modal" id="ml"><div class="sheet">
- <h2>📁 مشاريع ودروس</h2>
+ <h2>مشاريع ودروس</h2>
  <p>اختار واحد، هيتفتح مكان مشروعك الحالي. بنحتفظ بنسخة من مشروعك وتقدر ترجّعها.</p>
  <div id="tpl"></div>
- <button class="les" id="undo" style="display:none"><b>↩️ رجّع مشروعي اللي قبل كده</b></button>
+ <button class="les" id="undo" style="display:none"><b>رجّع مشروعي اللي قبل كده</b></button>
  <div class="row"><button class="btn g" data-close>إغلاق</button></div>
 </div></div>
 
@@ -162,8 +162,8 @@ th{background:#fff3e6;color:#c2410c}
 
 <div class="modal" id="mf"><div class="sheet">
  <h2 id="fmName" style="direction:ltr;text-align:right"></h2>
- <button class="les" id="fmRen"><b>✏️ غيّر الاسم</b></button>
- <button class="les" id="fmDel"><b>🗑️ امسح الملف</b></button>
+ <button class="les" id="fmRen"><b>غيّر الاسم</b></button>
+ <button class="les" id="fmDel"><b>امسح الملف</b></button>
  <div class="row"><button class="btn g" data-close>إغلاق</button></div>
 </div></div>
 
@@ -173,7 +173,7 @@ th{background:#fff3e6;color:#c2410c}
 </div></div>
 <div class="toast" id="toast"></div>
 <script>
-(async function(){try{var t='';for(var i=0;i<9;i++){var r=await fetch('p'+i+'.txt?v=1');if(!r.ok)throw new Error('p'+i);t+=(await r.text()).replace(/\n$/,'');}
+(async function(){try{var t='';for(var i=0;i<9;i++){var r=await fetch('p'+i+'.txt?v=2');if(!r.ok)throw new Error('p'+i);t+=(await r.text()).replace(/\n$/,'');}
 var s=document.createElement('script');s.text=t;document.body.appendChild(s);}catch(e){document.body.insertAdjacentHTML('afterbegin','<p style="padding:20px;font-family:sans-serif">تعذّر التحميل، جرّب تحدّث الصفحة</p>');}})();
 </script>
 </body>
