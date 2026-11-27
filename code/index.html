@@ -173,7 +173,7 @@ th{background:#fff3e6;color:#c2410c}
 </div></div>
 <div class="toast" id="toast"></div>
 <script>
-(async function(){try{var t='';for(var i=0;i<9;i++){var r=await fetch('p'+i+'.txt?v=1');if(!r.ok)throw new Error('p'+i);t+=await r.text();}
+(async function(){try{var t='';for(var i=0;i<9;i++){var r=await fetch('p'+i+'.txt?v=1');if(!r.ok)throw new Error('p'+i);t+=(await r.text()).replace(/\n$/,'');}
 var s=document.createElement('script');s.text=t;document.body.appendChild(s);}catch(e){document.body.insertAdjacentHTML('afterbegin','<p style="padding:20px;font-family:sans-serif">تعذّر التحميل، جرّب تحدّث الصفحة</p>');}})();
 </script>
 </body>
