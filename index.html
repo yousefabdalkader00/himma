@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#fffaf6"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
-<title>همّة</title><link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Cairo:wght@500;700;900&display=swap" rel="stylesheet"><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 64 64%27%3E%3Ccircle cx=%2732%27 cy=%2732%27 r=%2729%27 fill=%27white%27 stroke=%27%23ff6a2b%27 stroke-width=%274%27/%3E%3Cpath d=%27M33 12c1 8 9 12 9 22a10 10 0 0 1-20 0c0-5 3-8 5-11 1 4 3 5 4 5 1-5 0-10 2-16z%27 fill=%27%23ff6a2b%27/%3E%3C/svg%3E"><style>
+<title>همّة</title><link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Cairo:wght@500;700;900&display=swap" rel="stylesheet"><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 64 64%27%3E%3Ccircle cx=%2732%27 cy=%2732%27 r=%2729%27 fill=%27white%27 stroke=%27%23ff6a2b%27 stroke-width=%274%27/%3E%3Cpath d=%27M33 12c1 8 9 12 9 22a10 10 0 0 1-20 0c0-5 3-8 5-11 1 4 3 5 4 5 1-5 0-10 2-16z%27 fill=%27%23ff6a2b%27/%3E%3C/svg%3E"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon.svg"><meta name="apple-mobile-web-app-title" content="همّة"><meta name="application-name" content="همّة"><style>
 *{box-sizing:border-box}
 html,body{margin:0;min-height:100%;background:#fffaf6}
 body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,Tahoma,sans-serif;color:#2b2119;line-height:1.5;-webkit-tap-highlight-color:transparent}
@@ -486,4 +486,10 @@ setInterval(()=>{if(!focus)return;const l=Math.ceil((focus.end-Date.now())/1000)
  if(l<=0)finishFocus();else{const c=document.getElementById('clock');if(c)c.textContent=mmss(l);}},500);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){if(focus&&focus.mode==='paper'&&!wl){try{navigator.wakeLock&&navigator.wakeLock.request('screen').then(l=>{wl=l;}).catch(()=>{});}catch(e){}}if(focus&&focus.mode!=='paper'&&focus.end<=Date.now())finishFocus();else render();}});
 render();
+/* أوفلاين: تسجيل الـ service worker */
+if('serviceWorker' in navigator){
+  window.addEventListener('load',function(){
+    navigator.serviceWorker.register('sw.js').catch(function(){});
+  });
+}
 </script></body></html>
