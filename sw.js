@@ -1,8 +1,8 @@
 /* همّة - service worker: يخلي التطبيق يشتغل من غير إنترنت بعد أول زيارة */
 const CACHE = 'himma-offline-v1';
-const CORE = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-180.png', './icon-maskable-512.png', './icon.svg'];
+const CORE = ['./', './index.html', './manifest.webmanifest', './icon.svg', './icon-maskable.svg'];
 /* ملفات التطبيق بس. أي حاجة تانية في نفس الموقع (زي مجلدات تانية) مش بنلمسها. */
-const APP_FILES = new Set(['', 'index.html', 'manifest.webmanifest', 'sw.js', 'icon-192.png', 'icon-512.png', 'icon-180.png', 'icon-maskable-512.png', 'icon.svg']);
+const APP_FILES = new Set(['', 'index.html', 'manifest.webmanifest', 'sw.js', 'icon.svg', 'icon-maskable.svg']);
 const FONT_CSS = 'https://fonts.googleapis.com/css2?family=Cairo:wght@500;700;900&display=swap';
 
 /* خط Cairo من جوجل: بنخزنه وقت التثبيت عشان الشكل يفضل زي ما هو أوفلاين */
