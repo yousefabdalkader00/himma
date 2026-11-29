@@ -1,5 +1,6 @@
-/* همّة - service worker: يخلي التطبيق يشتغل من غير إنترنت بعد أول زيارة */
-const CACHE = 'himma-offline-v1';
+/* همّة - service worker : أوفلاين + إشعارات */
+const CACHE = 'himma-offline-v2';
+const NCFG = 'himma-notif-v1';
 const CORE = ['./', './index.html', './manifest.webmanifest', './icon.svg', './icon-maskable.svg'];
 /* ملفات التطبيق بس. أي حاجة تانية في نفس الموقع (زي مجلدات تانية) مش بنلمسها. */
 const APP_FILES = new Set(['', 'index.html', 'manifest.webmanifest', 'sw.js', 'icon.svg', 'icon-maskable.svg']);
@@ -33,7 +34,7 @@ self.addEventListener('install', (e) => {
 self.addEventListener('activate', (e) => {
   e.waitUntil(
     caches.keys()
-      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k))))
+      .then((keys) => Promise.all(keys.filter((k) => k.indexOf('himma-offline-') === 0 && k !== CACHE).map((k) => caches.delete(k))))
       .then(() => self.clients.claim())
   );
 });
@@ -82,4 +83,101 @@ self.addEventListener('fetch', (e) => {
   e.respondWith(
     caches.match(req).then((hit) => hit || fetch(req).then((res) => save(req, res)))
   );
+});
+
+/* ================= إشعارات ================= */
+const CFG_URL = () => new URL('notif-config', self.registration.scope).href;
+const arS = (n) => String(n).replace(/\d/g, (c) => '٠١٢٣٤٥٦٧٨٩'[c]);
+
+async function readCfg() {
+  try {
+    const c = await caches.open(NCFG);
+    const r = await c.match(CFG_URL());
+    if (!r) return null;
+    return await r.json();
+  } catch (e) { return null; }
+}
+
+async function writeCfg(cfg) {
+  try {
+    const c = await caches.open(NCFG);
+    await c.put(CFG_URL(), new Response(JSON.stringify(cfg), { headers: { 'content-type': 'application/json' } }));
+  } catch (e) {}
+}
+
+function msgFor(cfg, kind) {
+  const left = Math.max(0, (cfg.goal || 0) - (cfg.done || 0));
+  const nm = cfg.name ? ' يا ' + cfg.name : '';
+  if (kind === 'm') return { title: 'صباح الخير' + nm + ' ☀️', body: left ? 'عندك ' + arS(left) + ' مهام النهارده. ابدأ بواحدة صغيرة وهيّج الوحش.' : 'هدفك النهارده خلص بدري. يوم عظيم!' };
+  if (kind === 'e') return left ? { title: 'فاضل ' + arS(left) + ' مهام النهارده ⏳', body: 'سلسلتك (' + arS(cfg.streak || 0) + ' يوم) في خطر. مهمة واحدة كفاية قبل ما اليوم يخلص.' } : { title: 'هدف النهارده خلص 🎉', body: 'سلسلتك ' + arS(cfg.streak || 0) + ' يوم. خد مكافأتك وارتاح.' };
+  return { title: 'همّة', body: '' };
+}
+
+function opts(kind) {
+  return {
+    tag: 'himma-' + kind,
+    icon: new URL('icon.svg', self.registration.scope).href,
+    badge: new URL('icon.svg', self.registration.scope).href,
+    dir: 'rtl',
+    lang: 'ar',
+    vibrate: [120, 60, 120],
+    renotify: true,
+    data: { url: self.registration.scope }
+  };
+}
+
+/* بيفحص التذكيرات لما كروم يصحّي الـ service worker في الخلفية (Periodic Background Sync) */
+async function checkReminders() {
+  const cfg = await readCfg();
+  if (!cfg || !cfg.on) return;
+  const now = new Date();
+  const pad = (n) => String(n).padStart(2, '0');
+  const today = now.getFullYear() + '-' + pad(now.getMonth() + 1) + '-' + pad(now.getDate());
+  const fired = cfg.fired || {};
+  let changed = false;
+  for (const pair of [['m', cfg.morning], ['e', cfg.evening]]) {
+    const kind = pair[0], slot = pair[1];
+    if (!slot || !slot.on) continue;
+    const key = today + '|' + kind;
+    if (fired[key]) continue;
+    const parts = String(slot.at || '00:00').split(':');
+    const due = new Date(now);
+    due.setHours(Number(parts[0]) || 0, Number(parts[1]) || 0, 0, 0);
+    const late = (now - due) / 60000;
+    if (late < 0 || late > 240) continue;
+    fired[key] = Date.now();
+    changed = true;
+    const m = msgFor(cfg, kind);
+    try { await self.registration.showNotification(m.title, Object.assign(opts(kind), { body: m.body })); } catch (e) {}
+  }
+  if (changed) {
+    cfg.fired = fired;
+    await writeCfg(cfg);
+  }
+}
+
+self.addEventListener('periodicsync', (e) => {
+  if (e.tag === 'himma-reminders') e.waitUntil(checkReminders());
+});
+
+/* الصفحة تقدر تطلب إشعار مباشرة */
+self.addEventListener('message', (e) => {
+  const d = e.data || {};
+  if (d.type === 'himma-notify') {
+    e.waitUntil(self.registration.showNotification(d.title, Object.assign(opts('msg'), d.options || {})));
+  }
+});
+
+self.addEventListener('notificationclick', (e) => {
+  e.notification.close();
+  const target = (e.notification.data && e.notification.data.url) || self.registration.scope;
+  e.waitUntil((async () => {
+    const list = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    for (const c of list) {
+      if (c.url.indexOf(self.registration.scope) === 0) {
+        try { await c.focus(); return; } catch (err) {}
+      }
+    }
+    await self.clients.openWindow(target);
+  })());
 });
