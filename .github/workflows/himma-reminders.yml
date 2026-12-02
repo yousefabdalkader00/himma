@@ -6,8 +6,16 @@ on:
     - cron: "40 4 * * *"
     - cron: "0 5 * * *"
     - cron: "20 5 * * *"
+    - cron: "40 5 * * *"
+    - cron: "0 6 * * *"
+    - cron: "0 7 * * *"
+    - cron: "0 8 * * *"
     - cron: "0 12 * * *"
+    - cron: "0 16 * * *"
+    - cron: "0 17 * * *"
     - cron: "0 18 * * *"
+    - cron: "0 19 * * *"
+    - cron: "0 20 * * *"
   workflow_dispatch:
     inputs:
       test_subscription_id:
@@ -49,8 +57,9 @@ jobs:
               "m": ("صباح الخير ☀️", "ابدأ النهارده بمهمة واحدة صغيرة. واحدة بس كافية تكسر التسويف."),
               "e": ("فاضل مهام النهارده ⏳", "لسه فيه وقت. مهمة واحدة قبل ما اليوم يخلص بتحافظ على سلسلتك."),
           }
-          TAG = {"m": "m_on", "e": "e_on"}
-          SLOT_TIME = {"m": datetime.time(9, 0), "e": datetime.time(21, 0)}
+          ON_TAG = {"m": "m_on", "e": "e_on"}
+          AT_TAG = {"m": "m_at", "e": "e_at"}
+          DEFAULT_AT = {"m": "09:00", "e": "21:00"}
 
           def api(path, payload=None, method="GET"):
               req = urllib.request.Request(
@@ -65,16 +74,41 @@ jobs:
               except urllib.error.HTTPError as e:
                   return e.code, e.read().decode()[:400]
 
+          def all_players():
+              out, off = [], 0
+              while off <= 3000:
+                  st, body = api("/players?app_id=%s&limit=300&offset=%d" % (APP_ID, off))
+                  if not isinstance(body, dict):
+                      print("players error", st, body)
+                      break
+                  ps = body.get("players") or []
+                  out += ps
+                  if len(ps) < 300:
+                      break
+                  off += 300
+              return out
+
           def existing_names():
-              st, body = api("/notifications?app_id=%s&limit=50" % APP_ID)
               names = set()
+              st, body = api("/notifications?app_id=%s&limit=50" % APP_ID)
               if isinstance(body, dict):
                   for n in body.get("notifications", []):
                       if n.get("name"):
                           names.add(n["name"])
               return names
 
-          def send(slot, when, name, immediate=False, sub=None):
+          def norm_time(raw, default):
+              t = str(raw or "").strip()
+              if len(t) == 5 and t[2] == ":":
+                  try:
+                      h, m = int(t[:2]), int(t[3:])
+                  except ValueError:
+                      return default
+                  if 0 <= h < 24 and 0 <= m < 60:
+                      return "%02d:%02d" % (h, m)
+              return default
+
+          def send(slot, when, name, immediate=False, sub=None, filters=None):
               title, text = TEXTS[slot]
               p = {
                   "app_id": APP_ID,
@@ -90,8 +124,10 @@ jobs:
               }
               if sub:
                   p["include_subscription_ids"] = [sub]
+              elif filters:
+                  p["filters"] = filters
               else:
-                  p["filters"] = [{"field": "tag", "key": TAG[slot], "relation": "=", "value": "1"}]
+                  p["filters"] = [{"field": "tag", "key": ON_TAG[slot], "relation": "=", "value": "1"}]
               if not immediate:
                   p["send_after"] = when.isoformat()
               st, body = api("/notifications?c=push", p, "POST")
@@ -101,25 +137,53 @@ jobs:
           if test_id:
               slot = (os.environ.get("TEST_SLOT") or "m").strip()
               delay = int(os.environ.get("TEST_DELAY") or 0)
-              send(slot, now + datetime.timedelta(minutes=delay), "himma-test-" + now.strftime("%Y%m%d%H%M"), immediate=(delay <= 0), sub=test_id)
+              send(slot, now + datetime.timedelta(minutes=delay),
+                   "himma-test-" + now.strftime("%Y%m%d%H%M"),
+                   immediate=(delay <= 0), sub=test_id)
               raise SystemExit(0)
 
-          have = existing_names()
-          for offset in (0, 1):
-              day = (now + datetime.timedelta(days=offset)).date()
+          # Each user picks their own reminder time (tags m_at / e_at, default 09:00 / 21:00).
+          players = all_players()
+          times = {"m": set(), "e": set()}
+          no_at = {"m": False, "e": False}
+          for pl in players:
+              tags = pl.get("tags") or {}
               for slot in ("m", "e"):
-                  target = datetime.datetime.combine(day, SLOT_TIME[slot], tz)
-                  name = "himma-%s-%s" % (slot, day.isoformat())
-                  if name in have:
-                      print(name, "already created")
-                      continue
-                  if target <= now + datetime.timedelta(minutes=2):
-                      if target < now - datetime.timedelta(minutes=90):
-                          print(name, "too late, skip")
-                          continue
-                      send(slot, now, name, immediate=True)
-                  elif target < now + datetime.timedelta(hours=30):
-                      send(slot, target, name)
-                  else:
-                      print(name, "too far away, skip")
+                  if str(tags.get(ON_TAG[slot]) or "").strip() == "1":
+                      raw = str(tags.get(AT_TAG[slot]) or "").strip()
+                      t = norm_time(raw, DEFAULT_AT[slot])
+                      times[slot].add(t)
+                      if t == DEFAULT_AT[slot] and raw != DEFAULT_AT[slot]:
+                          no_at[slot] = True
+          print("players:", len(players), "times:", {k: sorted(v) for k, v in times.items()})
+
+          have = existing_names()
+          for slot in ("m", "e"):
+              if not times[slot]:
+                  print("no subscribers for", slot)
+                  continue
+              for day_off in (0, 1):
+                  day = (now + datetime.timedelta(days=day_off)).date()
+                  for hm in sorted(times[slot]):
+                      h, m = [int(x) for x in hm.split(":")]
+                      target = datetime.datetime.combine(day, datetime.time(h, m), tz)
+                      base = "himma-%s-%s%s-%s" % (slot, hm[:2], hm[3:], day.isoformat())
+                      variants = [(base, [{"field": "tag", "key": ON_TAG[slot], "relation": "=", "value": "1"},
+                                          {"field": "tag", "key": AT_TAG[slot], "relation": "=", "value": hm}])]
+                      if no_at[slot] and hm == DEFAULT_AT[slot]:
+                          variants.append((base + "x", [{"field": "tag", "key": ON_TAG[slot], "relation": "=", "value": "1"},
+                                                       {"field": "tag", "key": AT_TAG[slot], "relation": "not_exists"}]))
+                      for name, filters in variants:
+                          if name in have:
+                              print(name, "already created")
+                              continue
+                          if target <= now + datetime.timedelta(minutes=2):
+                              if target < now - datetime.timedelta(minutes=90):
+                                  print(name, "too late, skip")
+                                  continue
+                              send(slot, now, name, immediate=True, filters=filters)
+                          elif target < now + datetime.timedelta(hours=30):
+                              send(slot, target, name, filters=filters)
+                          else:
+                              print(name, "too far away, skip")
           PY
