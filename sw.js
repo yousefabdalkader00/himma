@@ -1,9 +1,12 @@
+/* همّة - عامل الخدمة: أوفلاين + إشعارات + استقبال إشعارات السيرفر (OneSignal) */
+try { importScripts("https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.sw.js"); } catch (e) { /* لو السكربت محجوب التطبيق يفضل شغال بدون إشعارات السيرفر */ }
+
 /* همّة - service worker : أوفلاين + إشعارات */
-const CACHE = 'himma-offline-v2';
+const CACHE = 'himma-offline-v3';
 const NCFG = 'himma-notif-v1';
-const CORE = ['./', './index.html', './manifest.webmanifest', './icon.svg', './icon-maskable.svg'];
+const CORE = ['./', './index.html', './manifest.webmanifest', './icon.svg', './icon-maskable.svg', './icon-192.png', './icon-96.png'];
 /* ملفات التطبيق بس. أي حاجة تانية في نفس الموقع (زي مجلدات تانية) مش بنلمسها. */
-const APP_FILES = new Set(['', 'index.html', 'manifest.webmanifest', 'sw.js', 'icon.svg', 'icon-maskable.svg']);
+const APP_FILES = new Set(['', 'index.html', 'manifest.webmanifest', 'sw.js', 'icon.svg', 'icon-maskable.svg', 'icon-192.png', 'icon-96.png', 'icon-512.png']);
 const FONT_CSS = 'https://fonts.googleapis.com/css2?family=Cairo:wght@500;700;900&display=swap';
 
 /* خط Cairo من جوجل: بنخزنه وقت التثبيت عشان الشكل يفضل زي ما هو أوفلاين */
@@ -116,8 +119,8 @@ function msgFor(cfg, kind) {
 function opts(kind) {
   return {
     tag: 'himma-' + kind,
-    icon: new URL('icon.svg', self.registration.scope).href,
-    badge: new URL('icon.svg', self.registration.scope).href,
+    icon: new URL('icon-192.png', self.registration.scope).href,
+    badge: new URL('icon-96.png', self.registration.scope).href,
     dir: 'rtl',
     lang: 'ar',
     vibrate: [120, 60, 120],
@@ -168,7 +171,36 @@ self.addEventListener('message', (e) => {
   }
 });
 
+
+/* ====== علامة إن إشعار السيرفر وصل النهارده (عشان الصفحة ما تكررش نفس التذكير) ====== */
+const PMARK = () => new URL('push-marks', self.registration.scope).href;
+
+async function markPush(slot) {
+  try {
+    const c = await caches.open(NCFG);
+    let cur = {};
+    const r = await c.match(PMARK());
+    if (r) { try { cur = await r.json(); } catch (e) {} }
+    const now = new Date();
+    const pad = (n) => String(n).padStart(2, '0');
+    const day = now.getFullYear() + '-' + pad(now.getMonth() + 1) + '-' + pad(now.getDate());
+    const next = {};
+    next[day + '|' + slot] = true;
+    await c.put(PMARK(), new Response(JSON.stringify(next), { headers: { 'content-type': 'application/json' } }));
+  } catch (e) {}
+}
+
+self.addEventListener('push', (e) => {
+  try {
+    const txt = e.data ? e.data.text() : '';
+    const m = txt.match(/"slot"\s*:\s*"([me])"/);
+    if (m) e.waitUntil(markPush(m[1]));
+  } catch (err) {}
+});
+
 self.addEventListener('notificationclick', (e) => {
+  /* إشعارات OneSignal بتتولى بنفسها */
+  if (e.notification.data && e.notification.data.onesignal) return;
   e.notification.close();
   const target = (e.notification.data && e.notification.data.url) || self.registration.scope;
   e.waitUntil((async () => {
