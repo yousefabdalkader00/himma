@@ -13,15 +13,17 @@ jobs:
           sudo apt-get update -qq
           sudo apt-get install -y -qq librsvg2-bin
           mkdir -p push-test
-          rsvg-convert -w 192 -h 192 icon.svg -o push-test/icon-192.png
-          rsvg-convert -w 96 -h 96 icon.svg -o push-test/icon-96.png
-          rsvg-convert -w 512 -h 512 icon.svg -o push-test/icon-512.png
-          rsvg-convert -w 512 -h 512 icon-maskable.svg -o push-test/icon-maskable-512.png
-          ls -l push-test/*.png
+          for dir in . push-test; do
+            rsvg-convert -w 192 -h 192 icon.svg -o "$dir/icon-192.png"
+            rsvg-convert -w 96 -h 96 icon.svg -o "$dir/icon-96.png"
+            rsvg-convert -w 512 -h 512 icon.svg -o "$dir/icon-512.png"
+            rsvg-convert -w 512 -h 512 icon-maskable.svg -o "$dir/icon-maskable-512.png"
+          done
+          ls -l icon-*.png push-test/*.png
       - name: Commit
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add push-test/icon-*.png
-          git diff --staged --quiet || git commit -m "push-test: PNG icons for notifications"
+          git add icon-192.png icon-96.png icon-512.png icon-maskable-512.png push-test/icon-*.png
+          git diff --staged --quiet || git commit -m "Live: PNG icons for notifications"
           git push
