@@ -1,0 +1,125 @@
+name: تذكيرات همّة
+on:
+  schedule:
+    - cron: "0 4 * * *"
+    - cron: "20 4 * * *"
+    - cron: "40 4 * * *"
+    - cron: "0 5 * * *"
+    - cron: "20 5 * * *"
+    - cron: "0 12 * * *"
+    - cron: "0 18 * * *"
+  workflow_dispatch:
+    inputs:
+      test_subscription_id:
+        description: "اختبار فقط: معرّف اشتراك واحد (سيبه فاضي للإرسال العادي)"
+        required: false
+        default: ""
+      test_slot:
+        description: "اختبار فقط: m = تذكير الصبح، e = تذكير الليل"
+        required: false
+        default: "m"
+      test_delay_minutes:
+        description: "اختبار فقط: بعد كام دقيقة يتبعت (0 = حالًا)"
+        required: false
+        default: "0"
+permissions:
+  contents: read
+jobs:
+  send:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Send reminders
+        env:
+          ONESIGNAL_API_KEY: ${{ secrets.ONESIGNAL_API_KEY }}
+          TEST_ID: ${{ github.event.inputs.test_subscription_id }}
+          TEST_SLOT: ${{ github.event.inputs.test_slot }}
+          TEST_DELAY: ${{ github.event.inputs.test_delay_minutes }}
+        run: |
+          python3 - <<'PY'
+          import os, json, datetime, urllib.request, urllib.error
+          from zoneinfo import ZoneInfo
+
+          APP_ID = "22abaab4-0f93-4bae-b0e9-49126d645f33"
+          KEY = os.environ["ONESIGNAL_API_KEY"]
+          SITE = "https://yousefabdalkader00.github.io/himma/"
+          tz = ZoneInfo("Africa/Cairo")
+          now = datetime.datetime.now(tz)
+
+          TEXTS = {
+              "m": ("صباح الخير ☀️", "ابدأ النهارده بمهمة واحدة صغيرة. واحدة بس كافية تكسر التسويف."),
+              "e": ("فاضل مهام النهارده ⏳", "لسه فيه وقت. مهمة واحدة قبل ما اليوم يخلص بتحافظ على سلسلتك."),
+          }
+          TAG = {"m": "m_on", "e": "e_on"}
+          SLOT_TIME = {"m": datetime.time(9, 0), "e": datetime.time(21, 0)}
+
+          def api(path, payload=None, method="GET"):
+              req = urllib.request.Request(
+                  "https://api.onesignal.com" + path,
+                  data=json.dumps(payload).encode() if payload is not None else None,
+                  method=method,
+                  headers={"Content-Type": "application/json; charset=utf-8",
+                           "Authorization": "Key " + KEY})
+              try:
+                  with urllib.request.urlopen(req, timeout=30) as r:
+                      return r.status, json.loads(r.read().decode() or "{}")
+              except urllib.error.HTTPError as e:
+                  return e.code, e.read().decode()[:400]
+
+          def existing_names():
+              st, body = api("/notifications?app_id=%s&limit=50" % APP_ID)
+              names = set()
+              if isinstance(body, dict):
+                  for n in body.get("notifications", []):
+                      if n.get("name"):
+                          names.add(n["name"])
+              return names
+
+          def send(slot, when, name, immediate=False, sub=None):
+              title, text = TEXTS[slot]
+              p = {
+                  "app_id": APP_ID,
+                  "target_channel": "push",
+                  "name": name,
+                  "headings": {"en": title, "ar": title},
+                  "contents": {"en": text, "ar": text},
+                  "url": SITE,
+                  "chrome_web_icon": SITE + "icon-192.png",
+                  "chrome_web_badge": SITE + "icon-96.png",
+                  "ttl": 21600,
+                  "data": {"slot": slot},
+              }
+              if sub:
+                  p["include_subscription_ids"] = [sub]
+              else:
+                  p["filters"] = [{"field": "tag", "key": TAG[slot], "relation": "=", "value": "1"}]
+              if not immediate:
+                  p["send_after"] = when.isoformat()
+              st, body = api("/notifications?c=push", p, "POST")
+              print(name, "->", st, str(body)[:250])
+
+          test_id = (os.environ.get("TEST_ID") or "").strip()
+          if test_id:
+              slot = (os.environ.get("TEST_SLOT") or "m").strip()
+              delay = int(os.environ.get("TEST_DELAY") or 0)
+              send(slot, now + datetime.timedelta(minutes=delay), "himma-test-" + now.strftime("%Y%m%d%H%M"), immediate=(delay <= 0), sub=test_id)
+              raise SystemExit(0)
+
+          have = existing_names()
+          for offset in (0, 1):
+              day = (now + datetime.timedelta(days=offset)).date()
+              for slot in ("m", "e"):
+                  target = datetime.datetime.combine(day, SLOT_TIME[slot], tz)
+                  name = "himma-%s-%s" % (slot, day.isoformat())
+                  if name in have:
+                      print(name, "already created")
+                      continue
+                  if target <= now + datetime.timedelta(minutes=2):
+                      if target < now - datetime.timedelta(minutes=90):
+                          print(name, "too late, skip")
+                          continue
+                      send(slot, now, name, immediate=True)
+                  elif target < now + datetime.timedelta(hours=30):
+                      send(slot, target, name)
+                  else:
+                      print(name, "too far away, skip")
+          PY
