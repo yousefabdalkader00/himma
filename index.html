@@ -2,7 +2,24 @@
 <html lang="ar" dir="rtl"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#fffaf6"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
-<title>همّة</title><link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Cairo:wght@500;700;900&display=swap" rel="stylesheet"><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 64 64%27%3E%3Ccircle cx=%2732%27 cy=%2732%27 r=%2729%27 fill=%27white%27 stroke=%27%23ff6a2b%27 stroke-width=%274%27/%3E%3Cpath d=%27M33 12c1 8 9 12 9 22a10 10 0 0 1-20 0c0-5 3-8 5-11 1 4 3 5 4 5 1-5 0-10 2-16z%27 fill=%27%23ff6a2b%27/%3E%3C/svg%3E"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon.svg"><meta name="apple-mobile-web-app-title" content="همّة"><meta name="application-name" content="همّة"><style>
+<title>همّة</title><link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Cairo:wght@500;700;900&display=swap" rel="stylesheet"><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 64 64%27%3E%3Ccircle cx=%2732%27 cy=%2732%27 r=%2729%27 fill=%27white%27 stroke=%27%23ff6a2b%27 stroke-width=%274%27/%3E%3Cpath d=%27M33 12c1 8 9 12 9 22a10 10 0 0 1-20 0c0-5 3-8 5-11 1 4 3 5 4 5 1-5 0-10 2-16z%27 fill=%27%23ff6a2b%27/%3E%3C/svg%3E"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon.svg"><meta name="apple-mobile-web-app-title" content="همّة"><meta name="application-name" content="همّة"><script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
+<script>
+window.OneSignalDeferred=window.OneSignalDeferred||[];
+OneSignalDeferred.push(async function(OneSignal){
+ try{
+  await OneSignal.init({
+   appId:"22abaab4-0f93-4bae-b0e9-49126d645f33",
+   safari_web_id:"web.onesignal.auto.271ef36b-44de-4fef-87dc-9a2f81b1418e",
+   serviceWorkerPath:"himma/sw.js",
+   serviceWorkerParam:{scope:"/himma/"},
+   notifyButton:{enable:false},
+   promptOptions:{slidedown:{prompts:[]}},
+   welcomeNotification:{disable:true}
+  });
+  window.__osReady=true;
+ }catch(e){window.__osError=String(e);}
+});
+</script><style>
 *{box-sizing:border-box}
 html,body{margin:0;min-height:100%;background:#fffaf6}
 body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,Tahoma,sans-serif;color:#2b2119;line-height:1.5;-webkit-tap-highlight-color:transparent}
@@ -365,8 +382,15 @@ function mascot(mood,j){
 /* ================= إشعارات ================= */
 const NCFG_CACHE='himma-notif-v1';
 const NCFG_URL=()=>new URL('notif-config',document.baseURI).href;
+const PMARK_URL=()=>new URL('push-marks',document.baseURI).href;
 const notifSupported=()=>typeof Notification!=='undefined'&&'serviceWorker' in navigator;
 const notifPerm=()=>notifSupported()?Notification.permission:'unsupported';
+const osReady=()=>!!window.__osReady;
+function osWhenReady(fn){
+ if(window.__osReady){try{fn(window.OneSignal);}catch(e){}return;}
+ window.OneSignalDeferred=window.OneSignalDeferred||[];
+ window.OneSignalDeferred.push(function(OneSignal){try{fn(OneSignal);}catch(e){}});
+}
 function notifDefaults(){return {on:false,morning:{on:true,at:'09:00'},evening:{on:true,at:'21:00'},fired:{}};}
 function notifSnapshot(){
  const t=ago(0);
@@ -374,10 +398,20 @@ function notifSnapshot(){
 }
 let ncfgT=null;
 function pushNotifCfg(){clearTimeout(ncfgT);ncfgT=setTimeout(async()=>{try{const c=await caches.open(NCFG_CACHE);await c.put(NCFG_URL(),new Response(JSON.stringify(notifSnapshot()),{headers:{'content-type':'application/json'}}));}catch(e){}},1200);}
+/* تاجات السيرفر: بيقراها عشان يبعت التذكير والتطبيق مقفول، ويعرف مين قافل أنهي تذكير */
+function syncNotifTags(){
+ if(!osReady())return;
+ const tags={himma:'1',m_on:S.notif.morning.on?'1':'0',m_at:S.notif.morning.at||'09:00',e_on:S.notif.evening.on?'1':'0',e_at:S.notif.evening.at||'21:00'};
+ if(S.name)tags.name=S.name;
+ try{window.OneSignal.User.addTags(tags);}catch(e){}
+}
+async function notifPushOn(){try{await window.OneSignal.User.PushSubscription.optIn();}catch(e){}syncNotifTags();}
+async function notifPushOff(){try{await window.OneSignal.User.PushSubscription.optOut();}catch(e){}}
+function notifPushState(){try{const p=window.OneSignal.User.PushSubscription;return {id:p.id||'',on:!!p.optedIn};}catch(e){return {id:'',on:false};}}
 async function showNotif(title,body,tag){
  if(notifPerm()!=='granted')return false;
  try{const reg=await navigator.serviceWorker.ready;
-  await reg.showNotification(title,{body:body,tag:tag||'himma',icon:'icon.svg',badge:'icon.svg',dir:'rtl',lang:'ar',vibrate:[120,60,120],renotify:!!tag,data:{url:location.href}});
+  await reg.showNotification(title,{body:body,tag:tag||'himma',icon:'icon-192.png',badge:'icon-96.png',dir:'rtl',lang:'ar',vibrate:[120,60,120],renotify:!!tag,data:{url:location.href}});
   return true;}catch(e){return false;}
 }
 function notifMsg(kind,snap){
@@ -389,17 +423,26 @@ function notifMsg(kind,snap){
  return {title:'همّة',body:''};
 }
 function notifDue(at,now){const p=String(at||'00:00').split(':'),d=new Date(now);d.setHours(Number(p[0])||0,Number(p[1])||0,0,0);return {at:d,late:(now-d)/60000};}
-function fireDue(){
+/* ٩ الصبح و٩ بالليل السيرفر هو اللي بيبعتهم، فمش بنكررهم من المتصفح لو الإشعار وصل */
+function serverSlot(kind,at){const def=kind==='m'?'09:00':'21:00';return (at||def)===def;}
+async function pushedToday(kind){
+ try{const c=await caches.open(NCFG_CACHE);const r=await c.match(PMARK_URL());if(!r)return false;const j=await r.json();return !!j[ago(0)+'|'+kind];}catch(e){return false;}
+}
+async function fireDue(){
  if(!S.notif||!S.notif.on||notifPerm()!=='granted')return;
  const now=new Date(),t=ago(0);S.notif.fired=S.notif.fired||{};
  let dirty=false;
- [['m',S.notif.morning],['e',S.notif.evening]].forEach(function(pair){
-  const k=pair[0],cfg=pair[1];if(!cfg||!cfg.on)return;
-  const key=t+'|'+k;if(S.notif.fired[key])return;
-  const d=notifDue(cfg.at,now);if(d.late<0||d.late>240)return;
+ for(const pair of [['m',S.notif.morning],['e',S.notif.evening]]){
+  const k=pair[0],cfg=pair[1];
+  if(!cfg||!cfg.on)continue;
+  const key=t+'|'+k;
+  if(S.notif.fired[key])continue;
+  const d=notifDue(cfg.at,now);
+  if(d.late<0||d.late>60)continue;
+  if(serverSlot(k,cfg.at)&&await pushedToday(k)){S.notif.fired[key]=Date.now();dirty=true;continue;}
   S.notif.fired[key]=Date.now();dirty=true;
   const m=notifMsg(k);showNotif(m.title,m.body,'himma-'+k);
- });
+ }
  Object.keys(S.notif.fired).forEach(function(k){if(k.indexOf(t+'|')!==0)delete S.notif.fired[k];});
  if(dirty){save();pushNotifCfg();}
 }
@@ -415,8 +458,11 @@ function notifInit(){
  if(!S.notif.morning)S.notif.morning={on:true,at:'09:00'};
  if(!S.notif.evening)S.notif.evening={on:true,at:'21:00'};
  if(!S.notif.fired)S.notif.fired={};
- if(S.notif.on&&notifPerm()!=='granted')S.notif.on=false;
  pushNotifCfg();
+ osWhenReady(function(){
+  if(S.notif.on&&notifPerm()==='granted')notifPushOn();
+  syncNotifTags();
+ });
  if(S.notif.on){registerPeriodic();fireDue();}
  setInterval(fireDue,30000);
 }
@@ -479,8 +525,8 @@ function view(){
   h+='<h2 class="q-h">تحديات النهارده</h2><ul class="q-list">'+chals.filter(c=>!c.w).map(chl).join('')+'</ul><h2 class="q-h">تحديات الأسبوع (آخر ٧ أيام)</h2><ul class="q-list">'+chals.filter(c=>c.w).map(chl).join('')+'</ul>';
  }else{
   h+=`<section class="q-card"><b>اسمك</b><input class="q-input" id="name" value="${esc(S.name)}" placeholder="اكتب اسمك"><b>هدفك اليومي (عدد المهام)</b><div class="q-pts">${[2,3,5,7].map(g=>`<button type="button" data-act="goal" data-p="${g}" class="${S.goal===g?'on':''}">${ar(g)}</button>`).join('')}</div><b>المظهر</b><button type="button" class="q-btn q-ghost" data-act="dark">${isDark()?'☀️ ارجع للوضع الفاتح':'🌙 شغّل الوضع الداكن'}</button><b>الأصوات</b><button type="button" class="q-btn ${S.mute?'q-ghost':''}" data-act="mute">${S.mute?'🔇 الصوت مكتوم (اضغط للتشغيل)':'🔊 الصوت شغال (اضغط للكتم)'}</button></section>`;
-  const np=notifPerm();
-  h+=`<section class="q-card"><b>🔔 الإشعارات</b><p class="q-note">${np==='granted'?'الإشعارات مسموحة من المتصفح ✅':'همّة مش هيقدر يبعتلك إشعار غير لما تسمح له.'}</p><button type="button" class="q-btn ${S.notif.on?'':'q-ghost'} q-wide" data-act="notif">${S.notif.on?'🔔 الإشعارات شغالة (اضغط للقفل)':'🔕 شغّل الإشعارات'}</button>${np==='denied'?'<p class="q-warn">الإشعارات مقفولة. افتحها من إعدادات كروم: الموقع ده ← الأذونات ← الإشعارات ← سماح.</p>':''}${S.notif.on?`<div class="q-nrow"><b>تذكير الصبح</b><input type="time" id="nMorning" value="${esc(S.notif.morning.at)}"><button type="button" class="q-sw ${S.notif.morning.on?'on':''}" data-act="ntoggle" data-k="morning" aria-label="تشغيل أو إيقاف تذكير الصبح"><i></i></button></div><div class="q-nrow"><b>تذكير بالليل</b><input type="time" id="nEvening" value="${esc(S.notif.evening.at)}"><button type="button" class="q-sw ${S.notif.evening.on?'on':''}" data-act="ntoggle" data-k="evening" aria-label="تشغيل أو إيقاف تذكير الليل"><i></i></button></div><button type="button" class="q-btn q-ghost q-wide" data-act="notiftest">جرّب إشعار دلوقتي</button><p class="q-note" style="font-size:12px">الإشعار بيوصل فورًا والتطبيق مفتوح أو مستعمل قريب. لو قافل التطبيق أيام، الموبايل ممكن يأخّر التذكير.</p>`:''}</section>`;
+  const np=notifPerm(),nps=osReady()?notifPushState():{id:'',on:false};
+  h+=`<section class="q-card"><b>🔔 الإشعارات</b><p class="q-note">${S.notif.on?(nps.id?'الإشعارات شغالة من السيرفر ✅ بتوصل حتى لو التطبيق مقفول.':'الإشعارات مسموحة من المتصفح ✅ بس الاشتراك لسه مش مؤكد. اقفل الإشعارات وشغّلها تاني.'):'همّة مش هيقدر يبعتلك إشعار غير لما تسمح له.'}</p><button type="button" class="q-btn ${S.notif.on?'':'q-ghost'} q-wide" data-act="notif">${S.notif.on?'🔔 الإشعارات شغالة (اضغط للقفل)':'🔕 شغّل الإشعارات'}</button>${np==='denied'?'<p class="q-warn">الإشعارات مقفولة. افتحها من إعدادات كروم: الموقع ده ← الأذونات ← الإشعارات ← سماح.</p>':''}${S.notif.on?`<div class="q-nrow"><b>تذكير الصبح</b><input type="time" id="nMorning" value="${esc(S.notif.morning.at)}"><button type="button" class="q-sw ${S.notif.morning.on?'on':''}" data-act="ntoggle" data-k="morning" aria-label="تشغيل أو إيقاف تذكير الصبح"><i></i></button></div><div class="q-nrow"><b>تذكير بالليل</b><input type="time" id="nEvening" value="${esc(S.notif.evening.at)}"><button type="button" class="q-sw ${S.notif.evening.on?'on':''}" data-act="ntoggle" data-k="evening" aria-label="تشغيل أو إيقاف تذكير الليل"><i></i></button></div><button type="button" class="q-btn q-ghost q-wide" data-act="notiftest">جرّب إشعار دلوقتي</button><p class="q-note" style="font-size:12px">تذكير ٩ الصبح و٩ بالليل بيتبعت من السيرفر، فبيوصلك حتى لو التطبيق مقفول. لو غيّرت الوقت، التذكير بيوصلك والتطبيق مفتوح.</p>`:''}</section>`;
   h+='<h2 class="q-h">ألقابك</h2><ul class="q-list">'+TITLES.map((n,i)=>`<li class="${lvl>i?'q-done q-got':''}"><span class="q-text">${lvl>i?'✅':'🔒'} ${n}</span><em>مستوى ${ar(i+1)}</em></li>`).join('')+'</ul>';
   h+=`<footer class="q-foot"><p>بياناتك محفوظة على الموبايل ده بس.${saveErr?' تنبيه: المتصفح منع الحفظ.':''}</p>`+(confirmReset?'<button type="button" class="q-link q-red" data-act="reset2">متأكد؟ اضغط تاني يمسح كل حاجة</button>':'<button type="button" class="q-link" data-act="reset">ابدأ من الصفر</button>')+'</footer>';
  }
@@ -501,7 +547,7 @@ function updDrawer(){const d=document.getElementById('drw'),o=document.getElemen
  d.innerHTML=`<div class="q-dh">${mascot('happy',false)}<div><b>${S.name?esc(S.name):'يا بطل'}</b><small>${titleOf(lvl)} · مستوى ${ar(lvl)}</small></div></div><nav class="q-nav">`+[['today','اليوم'],['prog','الإنجاز'],['chal','التحديات'],['stats','الإحصائيات'],['me','حسابي']].map(([k,l])=>`<button type="button" data-act="tab" data-k="${k}" class="${tab===k?'on':''}"><svg viewBox="0 0 24 24">${ICONS[k]}</svg>${l}</button>`).join('')+`</nav><div class="q-dfoot">همّة · بياناتك محفوظة على الموبايل ده</div>`;
  d.classList.toggle('open',drawer);o.classList.toggle('open',drawer);}
 function render(){applyTheme();applyPend();updDrawer();const a=document.getElementById('app');if(document.activeElement&&(document.activeElement.id==='name'||document.activeElement.id==='newcostv'||document.activeElement.id==='newreward'))return;const y=window.scrollY;a.innerHTML=view();window.scrollTo(0,y);}
-document.addEventListener('input',e=>{if(e.target.id==='name'){S.name=e.target.value;save();}if(e.target.id==='newtask')draft=e.target.value;if(e.target.id==='newreward'){rdraft=e.target.value;const w=document.getElementById('rwarn');if(w)w.innerHTML=rwarnHtml();}if(e.target.id==='newcostv'){rcost=e.target.value;rwarned=false;const w=document.getElementById('rwarn');if(w)w.innerHTML=rwarnHtml();}if(e.target.id==='nMorning'){S.notif.morning.at=e.target.value||'09:00';save();pushNotifCfg();}if(e.target.id==='nEvening'){S.notif.evening.at=e.target.value||'21:00';save();pushNotifCfg();}});
+document.addEventListener('input',e=>{if(e.target.id==='name'){S.name=e.target.value;save();}if(e.target.id==='newtask')draft=e.target.value;if(e.target.id==='newreward'){rdraft=e.target.value;const w=document.getElementById('rwarn');if(w)w.innerHTML=rwarnHtml();}if(e.target.id==='newcostv'){rcost=e.target.value;rwarned=false;const w=document.getElementById('rwarn');if(w)w.innerHTML=rwarnHtml();}if(e.target.id==='nMorning'){S.notif.morning.at=e.target.value||'09:00';save();pushNotifCfg();syncNotifTags();}if(e.target.id==='nEvening'){S.notif.evening.at=e.target.value||'21:00';save();pushNotifCfg();syncNotifTags();}});
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='newtask')act('add',e.target);if(e.key==='Enter'&&e.target.id==='newreward')act('addr',e.target);});
 document.addEventListener('click',e=>{lastTouch=Date.now();const ae=document.activeElement;if(ae&&ae.tagName==='INPUT'&&e.target.closest&&e.target.closest('[data-act]'))ae.blur();const b=e.target.closest('[data-act]');if(b){if(b.dataset.act==='toggle'){const li=b.closest('li');if(li&&!li.classList.contains('q-done')){li.classList.add('q-done');b.textContent='✓';}}if(!['toggle','claim','focus'].includes(b.dataset.act)&&!(b.dataset.act==='mute'))tone(SND.tap);act(b.dataset.act,b);}});
 ['touchstart','pointerdown'].forEach(ev=>document.addEventListener(ev,()=>{lastTouch=Date.now();const l=document.getElementById('lock');if(l)l.classList.remove('dim');},true));
@@ -546,10 +592,17 @@ function act(a,b){
  else if(a==='notif'){
   if(!notifSupported())toast('المتصفح ده مش بيدعم الإشعارات');
   else if(Notification.permission==='denied')toast('الإشعارات مقفولة. افتحها من إعدادات كروم للموقع ده.');
-  else if(Notification.permission==='granted'){S.notif.on=!S.notif.on;if(S.notif.on){const m=notifMsg('t');showNotif(m.title,m.body,'himma-notify');registerPeriodic();fireDue();toast('الإشعارات شغالة 🔔');}else toast('الإشعارات اتقفلت');}
-  else{toast('وافق على طلب الإشعارات اللي هيظهر');Notification.requestPermission().then(function(p){if(p==='granted'){S.notif.on=true;const m=notifMsg('t');showNotif(m.title,m.body,'himma-notify');registerPeriodic();}else toast('من غير إذن الإشعارات مش هتوصلك');render();save();pushNotifCfg();});}
+  else if(S.notif.on){S.notif.on=false;notifPushOff();toast('الإشعارات اتقفلت');}
+  else if(Notification.permission==='granted'){S.notif.on=true;notifPushOn();const m=notifMsg('t');showNotif(m.title,m.body,'himma-notify');registerPeriodic();fireDue();toast('الإشعارات شغالة 🔔');}
+  else{toast('وافق على طلب الإشعارات اللي هيظهر');
+   let ask;
+   try{ask=osReady()?window.OneSignal.Notifications.requestPermission():Notification.requestPermission();}catch(e){ask=Notification.requestPermission();}
+   Promise.resolve(ask).then(function(p){const ok=(p===true||p==='granted');
+    if(ok){S.notif.on=true;notifPushOn();const m=notifMsg('t');showNotif(m.title,m.body,'himma-notify');registerPeriodic();}
+    else toast('من غير إذن الإشعارات مش هتوصلك');
+    render();save();pushNotifCfg();});}
  }
- else if(a==='ntoggle'){const k=b.dataset.k;if(S.notif[k])S.notif[k].on=!S.notif[k].on;}
+ else if(a==='ntoggle'){const k=b.dataset.k;if(S.notif[k])S.notif[k].on=!S.notif[k].on;syncNotifTags();}
  else if(a==='notiftest'){const m=notifMsg('t');showNotif(m.title,m.body,'himma-notify').then(function(ok){if(!ok)toast('مقدرتش أبعت إشعار. اتأكد من إذن الإشعارات.');});}
  else if(a==='reset')confirmReset=true;
  else if(a==='reset2'){S=initial();focus=null;confirmReset=false;}
